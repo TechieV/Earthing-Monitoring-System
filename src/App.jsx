@@ -97,6 +97,7 @@ function App() {
                 X.com
               </a>
             </li>
+            h1
             <li>
               <a href="https://bsky.app/profile/vite.dev" target="_blank">
                 <svg
@@ -114,9 +115,10 @@ function App() {
       </section>
 
       <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <section id="spacer"></section>      
+</>
   )
+
 }
 
 export default App
