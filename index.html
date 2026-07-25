@@ -76,28 +76,46 @@
         </div>
       </div>
 
-      <div class="gauge-panel">
-        <div class="gauge-title">Leakage current — live</div>
-        <svg class="gauge-svg" viewBox="0 0 260 160">
-          <path d="M 20 140 A 110 110 0 0 1 82 46" fill="none" stroke="#4fc984" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
-          <path d="M 82 46 A 110 110 0 0 1 178 46" fill="none" stroke="#e8a23d" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
-          <path d="M 178 46 A 110 110 0 0 1 240 140" fill="none" stroke="#e0473c" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
-          <g class="gauge-needle" id="gaugeNeedle" style="transform:rotate(-90deg);">
-            <line x1="130" y1="130" x2="130" y2="34" stroke="#eef2ee" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="130" cy="130" r="7" fill="#eef2ee"/>
-          </g>
-        </svg>
-        <div class="gauge-readout" id="gaugeValue">— A</div>
-        <div class="gauge-sub" id="gaugeScale">scale 0 – 0.50 A</div>
+      <div class="gauges">
+        <div class="gauge-panel">
+          <div class="gauge-title">Leakage current — live</div>
+          <svg class="gauge-svg" viewBox="0 0 260 160">
+            <path d="M 20 140 A 110 110 0 0 1 82 46" fill="none" stroke="#4fc984" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 82 46 A 110 110 0 0 1 178 46" fill="none" stroke="#e8a23d" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 178 46 A 110 110 0 0 1 240 140" fill="none" stroke="#e0473c" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <g class="gauge-needle" id="gaugeNeedle" style="transform:rotate(-90deg);">
+              <line x1="130" y1="130" x2="130" y2="34" stroke="#eef2ee" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="130" cy="130" r="7" fill="#eef2ee"/>
+            </g>
+          </svg>
+          <div class="gauge-readout" id="gaugeValue">— A</div>
+          <div class="gauge-sub" id="gaugeScale">scale 0 – 0.30 A</div>
+        </div>
+
+        <div class="gauge-panel">
+          <div class="gauge-title">Soil moisture — live</div>
+          <svg class="gauge-svg" viewBox="0 0 260 160">
+            <!-- reversed color order: low moisture (dry, poor grounding) = red, high moisture (good grounding) = green -->
+            <path d="M 20 140 A 110 110 0 0 1 82 46" fill="none" stroke="#e0473c" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 82 46 A 110 110 0 0 1 178 46" fill="none" stroke="#e8a23d" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 178 46 A 110 110 0 0 1 240 140" fill="none" stroke="#4fc984" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+            <g class="gauge-needle" id="gaugeNeedleMoisture" style="transform:rotate(-90deg);">
+              <line x1="130" y1="130" x2="130" y2="34" stroke="#eef2ee" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="130" cy="130" r="7" fill="#eef2ee"/>
+            </g>
+          </svg>
+          <div class="gauge-readout" id="gaugeValueMoisture">— %</div>
+          <div class="gauge-sub">scale 0 – 100 %</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <div class="section-title"><h2>Hourly trends</h2><span id="trendRange">no data yet</span></div>
+  <div class="section-title"><h2>Minute trends</h2><span id="trendRange">no data yet</span></div>
   <div class="chart-grid">
-    <div class="chart-card"><div class="ct">Neutral–earth voltage (avg / hr)</div><canvas id="chartVoltage"></canvas></div>
-    <div class="chart-card"><div class="ct">Leakage current (avg &amp; peak / hr)</div><canvas id="chartLeakage"></canvas></div>
-    <div class="chart-card"><div class="ct">Soil moisture (avg / hr)</div><canvas id="chartMoisture"></canvas></div>
+    <div class="chart-card"><div class="ct">Neutral–earth voltage (avg / min)</div><canvas id="chartVoltage"></canvas></div>
+    <div class="chart-card"><div class="ct">Leakage current (avg &amp; peak / min)</div><canvas id="chartLeakage"></canvas></div>
+    <div class="chart-card"><div class="ct">Soil moisture (avg / min)</div><canvas id="chartMoisture"></canvas></div>
   </div>
 
   <div class="section-title"><h2>Recent readings</h2><span id="logCount">0 records</span></div>
@@ -114,5 +132,5 @@
   <footer>polling /telemetry/latest every 5s · /telemetry/history refreshed every 60s · thresholds are configurable in the page source</footer>
 </div>
 </body>
-<script src="app.js"></script>
+<script src="app1.js"></script>
 </html>

@@ -1,4 +1,5 @@
 let API_BASE = document.getElementById('apiBaseInput').value.trim();
+// const API_BASE = 'https://brook-professor-radish.ngrok-free.dev';
 const LATEST_PATH = '/api/v1/telemetry/latest';
 const HISTORY_PATH = '/api/v1/telemetry/history';
 const POLL_LATEST_MS = 5000;
