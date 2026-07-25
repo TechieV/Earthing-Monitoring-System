@@ -1,5 +1,4 @@
 let API_BASE = document.getElementById('apiBaseInput').value.trim();
-// const API_BASE = 'https://brook-professor-radish.ngrok-free.dev';
 const LATEST_PATH = '/api/v1/telemetry/latest';
 const HISTORY_PATH = '/api/v1/telemetry/history';
 const POLL_LATEST_MS = 5000;
@@ -55,7 +54,7 @@ function timeLabel(d){
 function extractRecords(payload){
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== 'object') return [];
-  for (const key of ['data','history','records','items','results']) {
+  for (const key of ['readings','data','history','records','items','results']) {
     if (Array.isArray(payload[key])) return payload[key];
   }
   return [];
@@ -118,23 +117,22 @@ function updateHero(d){
   mBar.style.width = pct(m, 100) + '%';
   mBar.style.background = 'var(--copper-bright)';
 
-  updateGauge(i);
+  updateGauge('gaugeNeedle', 'gaugeValue', i, LIMITS.gaugeMax, 3, 'A');
+  updateGauge('gaugeNeedleMoisture', 'gaugeValueMoisture', m, 100, 0, '%');
 }
 
-function updateGauge(current){
-  const needle = document.getElementById('gaugeNeedle');
-  const val = document.getElementById('gaugeValue');
-  const scale = document.getElementById('gaugeScale');
-  scale.textContent = 'scale 0 – ' + LIMITS.gaugeMax.toFixed(2) + ' A';
+function updateGauge(needleId, valueId, current, max, digits, unit){
+  const needle = document.getElementById(needleId);
+  const val = document.getElementById(valueId);
   if (current === null || current === undefined || Number.isNaN(current)) {
-    val.textContent = '— A';
+    val.textContent = '— ' + unit;
     return;
   }
-  const clamped = Math.max(0, Math.min(LIMITS.gaugeMax, current));
-  const ratio = clamped / LIMITS.gaugeMax;
+  const clamped = Math.max(0, Math.min(max, current));
+  const ratio = clamped / max;
   const angle = -90 + ratio * 180; // -90deg (left) to +90deg (right)
   needle.style.transform = 'rotate(' + angle + 'deg)';
-  val.textContent = fmt(current, 3) + ' A';
+  val.textContent = fmt(current, digits) + ' ' + unit;
 }
 
 // ---------------------------------------------------------------
@@ -269,11 +267,13 @@ const moistureChart = new Chart(document.getElementById('chartMoisture'), {
   options: baseOptions('%')
 });
 
-function aggregateByHour(records){
-  const buckets = new Map(); // key: hour-start ISO, values accumulate
+const MAX_MINUTE_BUCKETS = 120; // cap chart width to the most recent 2 hours of minute buckets
+
+function aggregateByMinute(records){
+  const buckets = new Map(); // key: minute-start timestamp, values accumulate
   records.forEach(r => {
     const t = parseTime(r);
-    const bucketDate = new Date(t.getFullYear(), t.getMonth(), t.getDate(), t.getHours());
+    const bucketDate = new Date(t.getFullYear(), t.getMonth(), t.getDate(), t.getHours(), t.getMinutes());
     const key = bucketDate.getTime();
     if (!buckets.has(key)) buckets.set(key, { t: bucketDate, v:[], i:[], m:[] });
     const b = buckets.get(key);
@@ -288,8 +288,9 @@ function aggregateByHour(records){
   const max = arr => arr.length ? Math.max(...arr) : null;
   return Array.from(buckets.values())
     .sort((a,b) => a.t - b.t)
+    .slice(-MAX_MINUTE_BUCKETS)
     .map(b => ({
-      label: b.t.toLocaleString([], { month:'short', day:'2-digit', hour:'2-digit' }),
+      label: b.t.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
       voltageAvg: avg(b.v),
       leakageAvg: avg(b.i),
       leakagePeak: max(b.i),
@@ -297,24 +298,24 @@ function aggregateByHour(records){
     }));
 }
 
-function updateCharts(hourly){
-  const labels = hourly.map(h => h.label);
+function updateCharts(minutely){
+  const labels = minutely.map(h => h.label);
   voltageChart.data.labels = labels;
-  voltageChart.data.datasets[0].data = hourly.map(h => h.voltageAvg);
+  voltageChart.data.datasets[0].data = minutely.map(h => h.voltageAvg);
   voltageChart.update();
 
   leakageChart.data.labels = labels;
-  leakageChart.data.datasets[0].data = hourly.map(h => h.leakageAvg);
-  leakageChart.data.datasets[1].data = hourly.map(h => h.leakagePeak);
+  leakageChart.data.datasets[0].data = minutely.map(h => h.leakageAvg);
+  leakageChart.data.datasets[1].data = minutely.map(h => h.leakagePeak);
   leakageChart.update();
 
   moistureChart.data.labels = labels;
-  moistureChart.data.datasets[0].data = hourly.map(h => h.moistureAvg);
+  moistureChart.data.datasets[0].data = minutely.map(h => h.moistureAvg);
   moistureChart.update();
 
   const rangeEl = document.getElementById('trendRange');
-  rangeEl.textContent = hourly.length
-    ? hourly.length + ' hourly buckets · ' + hourly[0].label + ' → ' + hourly[hourly.length-1].label
+  rangeEl.textContent = minutely.length
+    ? minutely.length + ' minute buckets · ' + minutely[0].label + ' → ' + minutely[minutely.length-1].label
     : 'no data yet';
 }
 
@@ -325,14 +326,13 @@ async function fetchHistory(){
   const result = await diagnosticFetch(API_BASE + HISTORY_PATH);
   if (!result.ok) {
     console.warn('history fetch failed:', result.message);
-    // history is secondary — don't overwrite a live-connection error banner with this,
-    // but do surface it quietly in the diagnostic panel if /latest is otherwise fine.
-    document.getElementById('diagBanner').classList.remove('show');
+    document.getElementById('trendRange').textContent =
+      '⚠ /history unreachable — ' + result.message + ' (click "Test connection" above for details)';
     return;
   }
   const records = extractRecords(result.data);
   if (records.length) {
-    updateCharts(aggregateByHour(records));
+    updateCharts(aggregateByMinute(records));
     if (!logRows.length) {
       logRows = records
         .slice()
@@ -391,5 +391,5 @@ document.getElementById('applyBase').addEventListener('click', () => {
 });
 
 document.getElementById('testConn').addEventListener('click', testConnection);
-
+document.getElementById('gaugeScale').textContent = 'scale 0 – ' + LIMITS.gaugeMax.toFixed(2) + ' A';
 startPolling();
